@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Kütüphane Sistemi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h1 {
+            font-size: 1.5em;
+        }
+
+        .navbar-menu {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .navbar a:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .tabs {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            border: none;
+            background: #f5f5f5;
+            cursor: pointer;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin-right: 10px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-success {
+            background: #388e3c;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #d32f2f;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 15px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close {
+            font-size: 30px;
+            cursor: pointer;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>⚙️ Admin Panel</h1>
+        <div class="navbar-menu">
+            <span id="userNameNav"></span>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/books">Kitaplar</a>
+            <a href="#" onclick="logout()">Çıkış</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('books')">Kitap Yönetimi</button>
+            <button class="tab-btn" onclick="showTab('authors')">Yazar Yönetimi</button>
+            <button class="tab-btn" onclick="showTab('categories')">Kategori Yönetimi</button>
+            <button class="tab-btn" onclick="showTab('borrowings')">Ödünç İşlemleri</button>
+            <button class="tab-btn" onclick="showTab('users')">Kullanıcı Yönetimi</button>
+        </div>
+
+        <div id="booksTab" class="tab-content active">
+            <h2>Kitap Yönetimi</h2>
+            <button class="btn btn-success" onclick="openBookModal()">Yeni Kitap Ekle</button>
+            <table id="booksTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Başlık</th>
+                        <th>Yazar</th>
+                        <th>ISBN</th>
+                        <th>Mevcut/Toplam</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="authorsTab" class="tab-content">
+            <h2>Yazar Yönetimi</h2>
+            <button class="btn btn-success" onclick="openAuthorModal()">Yeni Yazar Ekle</button>
+            <table id="authorsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Yazar Adı</th>
+                        <th>Ülke</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="categoriesTab" class="tab-content">
+            <h2>Kategori Yönetimi</h2>
+            <button class="btn btn-success" onclick="openCategoryModal()">Yeni Kategori Ekle</button>
+            <table id="categoriesTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Kategori Adı</th>
+                        <th>Açıklama</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="borrowingsTab" class="tab-content">
+            <h2>Ödünç İşlemleri</h2>
+            <button class="btn btn-primary" onclick="loadOverdueBooks()">Gecikmiş Kitaplar</button>
+            <table id="borrowingsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Kullanıcı</th>
+                        <th>Kitap</th>
+                        <th>Ödünç Tarihi</th>
+                        <th>İade Tarihi</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="usersTab" class="tab-content">
+            <h2>Kullanıcı Yönetimi</h2>
+            <table id="usersTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Ad Soyad</th>
+                        <th>E-posta</th>
+                        <th>Tip</th>
+                        <th>Durum</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="bookModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="bookModalTitle">Kitap Ekle</h2>
+                <span class="close" onclick="closeBookModal()">&times;</span>
+            </div>
+            <form id="bookForm">
+                <input type="hidden" id="bookId">
+                <div class="form-group">
+                    <label>ISBN *</label>
+                    <input type="text" id="isbn" required>
+                </div>
+                <div class="form-group">
+                    <label>Başlık *</label>
+                    <input type="text" id="title" required>
+                </div>
+                <div class="form-group">
+                    <label>Yazar *</label>
+                    <select id="authorId" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select id="categoryId"></select>
+                </div>
+                <div class="form-group">
+                    <label>Yayınevi</label>
+                    <input type="text" id="publisher">
+                </div>
+                <div class="form-group">
+                    <label>Yayın Yılı</label>
+                    <input type="number" id="publishYear">
+                </div>
+                <div class="form-group">
+                    <label>Toplam Kopya *</label>
+                    <input type="number" id="totalCopies" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label>Mevcut Kopya *</label>
+                    <input type="number" id="availableCopies" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label>Raf Konumu</label>
+                    <input type="text" id="shelfLocation">
+                </div>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <button type="button" class="btn" onclick="closeBookModal()">İptal</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user'));
+
+        if (!token || !user || user.UserType !== 'Admin') {
+            alert('Bu sayfaya erişim yetkiniz yok!');
+            window.location.href = '/dashboard';
+        }
+
+        document.getElementById('userNameNav').textContent = user.FullName;
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'books') loadBooks();
+            if (tabName === 'authors') loadAuthors();
+            if (tabName === 'categories') loadCategories();
+            if (tabName === 'borrowings') loadBorrowings();
+            if (tabName === 'users') loadUsers();
+        }
+
+        async function loadBooks() {
+            const response = await fetch('/api/books/', { headers: { 'Authorization': `Bearer ${token}` }});
+            const books = await response.json();
+
+            const tbody = document.querySelector('#booksTable tbody');
+            tbody.innerHTML = books.map(b => `
+                <tr>
+                    <td>${b.BookID}</td>
+                    <td>${b.Title}</td>
+                    <td>${b.AuthorName || '-'}</td>
+                    <td>${b.ISBN}</td>
+                    <td>${b.AvailableCopies}/${b.TotalCopies}</td>
+                    <td>
+                        <button class="btn btn-primary" onclick="editBook(${b.BookID})">Düzenle</button>
+                        <button class="btn btn-danger" onclick="deleteBook(${b.BookID})">Sil</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadAuthors() {
+            const response = await fetch('/api/admin/authors');
+            const authors = await response.json();
+
+            const tbody = document.querySelector('#authorsTable tbody');
+            tbody.innerHTML = authors.map(a => `
+                <tr>
+                    <td>${a.AuthorID}</td>
+                    <td>${a.AuthorName}</td>
+                    <td>${a.Country || '-'}</td>
+                    <td>
+                        <button class="btn btn-danger" onclick="deleteAuthor(${a.AuthorID})">Sil</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadCategories() {
+            const response = await fetch('/api/admin/categories');
+            const categories = await response.json();
+
+            const tbody = document.querySelector('#categoriesTable tbody');
+            tbody.innerHTML = categories.map(c => `
+                <tr>
+                    <td>${c.CategoryID}</td>
+                    <td>${c.CategoryName}</td>
+                    <td>${c.Description || '-'}</td>
+                    <td>
+                        <button class="btn btn-danger" onclick="deleteCategory(${c.CategoryID})">Sil</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadBorrowings() {
+            const response = await fetch('/api/borrowings/all', { headers: { 'Authorization': `Bearer ${token}` }});
+            const borrowings = await response.json();
+
+            const tbody = document.querySelector('#borrowingsTable tbody');
+            tbody.innerHTML = borrowings.map(b => `
+                <tr>
+                    <td>${b.BorrowID}</td>
+                    <td>${b.UserName || '-'}</td>
+                    <td>${b.BookTitle || '-'}</td>
+                    <td>${new Date(b.BorrowDate).toLocaleDateString('tr-TR')}</td>
+                    <td>${b.DueDate ? new Date(b.DueDate).toLocaleDateString('tr-TR') : '-'}</td>
+                    <td>${b.Status}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadUsers() {
+            const response = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${token}` }});
+            const users = await response.json();
+
+            const tbody = document.querySelector('#usersTable tbody');
+            tbody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.UserID}</td>
+                    <td>${u.FullName}</td>
+                    <td>${u.Email}</td>
+                    <td>${u.UserType}</td>
+                    <td>${u.IsActive ? 'Aktif' : 'Pasif'}</td>
+                    <td>
+                        <button class="btn btn-danger" onclick="deleteUser(${u.UserID})">Sil</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function openBookModal() {
+            const authorsRes = await fetch('/api/admin/authors');
+            const authors = await authorsRes.json();
+
+            const categoriesRes = await fetch('/api/admin/categories');
+            const categories = await categoriesRes.json();
+
+            document.getElementById('authorId').innerHTML = authors.map(a =>
+                `<option value="${a.AuthorID}">${a.AuthorName}</option>`
+            ).join('');
+
+            document.getElementById('categoryId').innerHTML = '<option value="">Seçiniz</option>' +
+                categories.map(c => `<option value="${c.CategoryID}">${c.CategoryName}</option>`).join('');
+
+            document.getElementById('bookModal').style.display = 'block';
+        }
+
+        function closeBookModal() {
+            document.getElementById('bookModal').style.display = 'none';
+            document.getElementById('bookForm').reset();
+        }
+
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                ISBN: document.getElementById('isbn').value,
+                Title: document.getElementById('title').value,
+                AuthorID: parseInt(document.getElementById('authorId').value),
+                CategoryID: document.getElementById('categoryId').value ? parseInt(document.getElementById('categoryId').value) : null,
+                Publisher: document.getElementById('publisher').value,
+                PublishYear: document.getElementById('publishYear').value ? parseInt(document.getElementById('publishYear').value) : null,
+                TotalCopies: parseInt(document.getElementById('totalCopies').value),
+                AvailableCopies: parseInt(document.getElementById('availableCopies').value),
+                ShelfLocation: document.getElementById('shelfLocation').value
+            };
+
+            const response = await fetch('/api/books/', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                alert('Kitap başarıyla eklendi!');
+                closeBookModal();
+                loadBooks();
+            } else {
+                alert('Hata oluştu!');
+            }
+        });
+
+        async function deleteBook(id) {
+            if (!confirm('Bu kitabı silmek istediğinizden emin misiniz?')) return;
+
+            const response = await fetch(`/api/books/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                alert('Kitap silindi!');
+                loadBooks();
+            }
+        }
+
+        async function openAuthorModal() {
+            const name = prompt('Yazar Adı:');
+            const country = prompt('Ülke:');
+
+            if (!name) return;
+
+            await fetch('/api/admin/authors', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ AuthorName: name, Country: country })
+            });
+
+            loadAuthors();
+        }
+
+        async function openCategoryModal() {
+            const name = prompt('Kategori Adı:');
+            const desc = prompt('Açıklama:');
+
+            if (!name) return;
+
+            await fetch('/api/admin/categories', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ CategoryName: name, Description: desc })
+            });
+
+            loadCategories();
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        }
+
+        loadBooks();
+    </script>
+</body>
+</html>
